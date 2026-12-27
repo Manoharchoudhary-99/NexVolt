@@ -72,7 +72,6 @@ import com.example.data.remote.RealStationPhotoService
 import com.example.domain.model.ChargingStation
 import com.example.domain.model.ConnectorType
 import com.example.domain.model.EvVehicle
-import com.example.ui.components.DemoDataBadge
 import com.example.ui.components.MapLibreStationLocationPreview
 import com.example.ui.components.StatusPill
 import com.example.ui.theme.DeepEmerald
@@ -342,9 +341,6 @@ fun StationDetailsScreen(
                                 contentColor = ElectricGreen,
                                 icon = Icons.Rounded.CheckCircle,
                             )
-                        }
-                        if (station.demoData) {
-                            DemoDataBadge("Simulated")
                         }
                     }
                     Text(

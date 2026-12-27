@@ -2,6 +2,7 @@ package com.example.di
 
 import android.content.Context
 import com.example.R
+import com.example.data.bluetooth.BluetoothVehicleManager
 import com.example.data.firebase.NexVoltFirestoreRepository
 import com.example.data.local.NexVoltDatabase
 import com.example.data.local.UserPreferencesDataStore
@@ -30,6 +31,10 @@ class AppContainer(context: Context) {
 
     val preferences: UserPreferencesDataStore by lazy {
         UserPreferencesDataStore(appContext)
+    }
+
+    val bluetoothManager: BluetoothVehicleManager by lazy {
+        BluetoothVehicleManager(appContext, preferences)
     }
 
     val stationRepository: DemoStationRepository by lazy {

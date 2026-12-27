@@ -44,6 +44,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,7 +64,12 @@ import com.example.domain.engine.EvRouteEngine
 import com.example.domain.model.ChargingStation
 import com.example.domain.model.ConnectorType
 import com.example.domain.model.EvVehicle
-import com.example.ui.components.DemoDataBadge
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.ui.platform.LocalContext
+import com.example.domain.model.ChargingSessionRecord
+import com.example.util.ReceiptBillGenerator
+import com.example.util.toBillData
 import com.example.ui.components.vehicleImageRes
 import com.example.ui.theme.DeepEmerald
 import com.example.ui.theme.ElectricGreen
@@ -86,7 +92,9 @@ fun ChargingSessionScreen(
     onToggleChargingLimit: (Boolean) -> Unit,
     onTargetSocChanged: (Int) -> Unit,
     contentPadding: PaddingValues,
+    customerName: String = "EV Driver",
 ) {
+    val context = LocalContext.current
     val displaySoc = if (chargingState.isActive || chargingState.completedSaved) {
         chargingState.currentSocPercent.toInt()
     } else {
@@ -126,7 +134,6 @@ fun ChargingSessionScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                DemoDataBadge(label = "Demo")
             }
         }
 
@@ -420,6 +427,101 @@ fun ChargingSessionScreen(
                 }
             }
         } else {
+            if (chargingState.completedSaved && chargingState.station != null) {
+                item {
+                    val bill = remember(
+                        chargingState.sessionId,
+                        chargingState.energyDeliveredKwh,
+                        chargingState.estimatedCostInr,
+                        customerName,
+                    ) {
+                        ChargingSessionRecord(
+                            id = chargingState.sessionId ?: "SESSION",
+                            vehicleId = activeVehicle.id,
+                            vehicleName = activeVehicle.name,
+                            stationId = chargingState.station.id,
+                            stationName = chargingState.station.name,
+                            locality = chargingState.station.locality,
+                            connectorType = chargingState.connectorType.name,
+                            startSocPercent = chargingState.startSocPercent,
+                            endSocPercent = chargingState.currentSocPercent.toInt(),
+                            energyKwh = chargingState.energyDeliveredKwh,
+                            avgPowerKw = chargingState.avgPowerKw,
+                            durationSeconds = chargingState.elapsedSeconds,
+                            estimatedCostInr = chargingState.estimatedCostInr,
+                            status = "COMPLETED",
+                        ).toBillData(customerName = customerName, vehicle = activeVehicle)
+                    }
+                    Surface(
+                        color = ElectricGreenSoft,
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.dp, DeepEmerald.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth().testTag("session_receipt_card"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Session Bill Ready",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ForestDeep,
+                                    )
+                                    Text(
+                                        text = "${bill.invoiceNumber} · ${"%.1f".format(bill.energyKwh)} kWh",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = DeepEmerald,
+                                    )
+                                }
+                                Text(
+                                    text = "₹%.2f".format(bill.totalAmountInr),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ForestDeep,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Button(
+                                    onClick = { ReceiptBillGenerator.shareOnWhatsApp(context, bill) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = ForestDeep, contentColor = ElectricGreen),
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier.weight(1f).height(48.dp).testTag("session_share_whatsapp_button"),
+                                ) {
+                                    Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("WhatsApp", fontWeight = FontWeight.Bold)
+                                }
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surface,
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(1.dp, DeepEmerald),
+                                    onClick = { ReceiptBillGenerator.viewOrDownloadPdf(context, bill) },
+                                    modifier = Modifier.weight(1f).height(48.dp).testTag("session_download_pdf_button"),
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(Icons.Rounded.Download, null, tint = ForestDeep, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("PDF Bill", color = ForestDeep, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             item {
                 val primary = stations.firstOrNull()
                 if (primary != null) {

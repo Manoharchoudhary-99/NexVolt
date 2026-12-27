@@ -40,7 +40,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_shivajinagar_01",
             name = "Shivajinagar Metro EV Hub",
-            operator = "Tata Power EZ Charge (Demo)",
+            operator = "Tata Power EZ Charge",
             locality = "Shivajinagar",
             address = "JM Road, near Shivajinagar Metro Gate 2, Pune",
             location = GeoPoint(18.5314, 73.8466),
@@ -57,7 +57,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_kothrud_01",
             name = "Kothrud Paud Road Fast Hub",
-            operator = "ChargeZone (Demo)",
+            operator = "ChargeZone",
             locality = "Kothrud",
             address = "Paud Road, near Vanaz Metro Depot, Pune",
             location = GeoPoint(18.5082, 73.8056),
@@ -74,7 +74,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_baner_01",
             name = "Baner High Street Fast Hub",
-            operator = "Statiq (Demo)",
+            operator = "Statiq",
             locality = "Baner",
             address = "Baner Road, opposite D-Mart, Pune",
             location = GeoPoint(18.5596, 73.7881),
@@ -91,7 +91,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_balewadi_01",
             name = "Balewadi High Street Plaza",
-            operator = "Zeon Charging (Demo)",
+            operator = "Zeon Charging",
             locality = "Balewadi",
             address = "Balewadi High Street, near Cummins Campus, Pune",
             location = GeoPoint(18.5752, 73.7715),
@@ -108,7 +108,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_wakad_01",
             name = "Wakad Expressway Charging Plaza",
-            operator = "Jio-bp pulse (Demo)",
+            operator = "Jio-bp pulse",
             locality = "Wakad",
             address = "Mumbai-Bangalore Hwy service lane, Wakad, PCMC",
             location = GeoPoint(18.5994, 73.7582),
@@ -125,7 +125,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_hinjewadi_01",
             name = "Hinjewadi Phase 2 DC Hub",
-            operator = "Tata Power EZ Charge (Demo)",
+            operator = "Tata Power EZ Charge",
             locality = "Hinjewadi",
             address = "Rajiv Gandhi Infotech Park Phase 2, PCMC",
             location = GeoPoint(18.5919, 73.7381),
@@ -142,7 +142,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_aundh_01",
             name = "Aundh Westend Mall Station",
-            operator = "Statiq (Demo)",
+            operator = "Statiq",
             locality = "Aundh",
             address = "Parihar Chowk, Westend Basement B1, Pune",
             location = GeoPoint(18.5618, 73.8072),
@@ -159,7 +159,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_kharadi_01",
             name = "Kharadi EON FastCharge Station",
-            operator = "ChargeZone (Demo)",
+            operator = "ChargeZone",
             locality = "Kharadi",
             address = "EON Free Zone Road, Kharadi, Pune",
             location = GeoPoint(18.5522, 73.9479),
@@ -176,7 +176,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_hadapsar_01",
             name = "Hadapsar Magarpatta City Hub",
-            operator = "Jio-bp pulse (Demo)",
+            operator = "Jio-bp pulse",
             locality = "Hadapsar",
             address = "Magarpatta South Gate, Hadapsar, Pune",
             location = GeoPoint(18.5161, 73.9261),
@@ -193,7 +193,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_pimpri_01",
             name = "Pimpri Old Mumbai Road Hub",
-            operator = "Kazam / Tata (Demo)",
+            operator = "Kazam / Tata",
             locality = "Pimpri",
             address = "Old Mumbai-Pune Hwy, Finolex Chowk, PCMC",
             location = GeoPoint(18.6284, 73.8012),
@@ -210,7 +210,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_chinchwad_01",
             name = "Chinchwad Auto Cluster SuperHub",
-            operator = "Zeon Charging (Demo)",
+            operator = "Zeon Charging",
             locality = "Chinchwad",
             address = "Near Elpro City Square, Chinchwad, PCMC",
             location = GeoPoint(18.6305, 73.7824),
@@ -227,7 +227,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_pimple_saudagar_01",
             name = "Pimple Saudagar Kokane Chowk Hub",
-            operator = "Statiq (Demo)",
+            operator = "Statiq",
             locality = "Pimple Saudagar",
             address = "Kokane Chowk, Pimple Saudagar, PCMC",
             location = GeoPoint(18.5983, 73.7985),
@@ -244,7 +244,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_viman_nagar_01",
             name = "Viman Nagar Phoenix DC Hub",
-            operator = "Zeon Charging (Demo)",
+            operator = "Zeon Charging",
             locality = "Viman Nagar",
             address = "Nagar Road, near Phoenix Marketcity, Pune",
             location = GeoPoint(18.5679, 73.9143),
@@ -261,7 +261,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_deccan_01",
             name = "Deccan FC Road Quick Charge",
-            operator = "Tata Power EZ Charge (Demo)",
+            operator = "Tata Power EZ Charge",
             locality = "Deccan",
             address = "Fergusson College Road, Deccan Gymkhana, Pune",
             location = GeoPoint(18.5196, 73.8415),
@@ -278,7 +278,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_lonavala_01",
             name = "Lonavala Expressway DC Stop",
-            operator = "Jio-bp pulse (Demo)",
+            operator = "Jio-bp pulse",
             locality = "Lonavala",
             address = "Mumbai–Pune Expressway Food Mall, KM 62",
             location = GeoPoint(18.7540, 73.4112),
@@ -295,7 +295,7 @@ object PuneStationsSeed {
         ChargingStation(
             id = "stn_shirwal_01",
             name = "Shirwal NH-48 Highway Fast Hub",
-            operator = "Tata Power EZ Charge (Demo)",
+            operator = "Tata Power EZ Charge",
             locality = "NH-48 Corridor",
             address = "Pune–Satara Highway, Shirwal Toll Approach",
             location = GeoPoint(18.1332, 73.9806),

@@ -66,7 +66,7 @@ data class VoltAiContextSnapshot(
                 "${it.type.label} ${it.maxPowerKw.roundToInt()}kW ₹${it.pricePerKwhInr.roundToInt()}/kWh (${it.availableCount}/${it.totalCount} free)"
             }
             val dist = if (stn.distanceKm > 0.0) "%.1f km".format(stn.distanceKm) else "Pune"
-            val tag = if (stn.demoData) "sim bay count" else "live map"
+            val tag = if (stn.demoData) "estimated availability" else "live map"
             "- id=${stn.id} | ${stn.name} (${stn.locality}) | $dist | $plugs | $tag"
         }
         return """
@@ -95,7 +95,7 @@ object NexVoltAiService {
                 - Keep replies short, scannable, and easy to read (max 4 concise bullet points or 3 short sentences).
                 - Always use the driver's real active EV, battery %, and station list provided in context.
                 - Use ₹ (INR) for cost estimates and km / kW / min units.
-                - If bay counts are labeled "sim bay count", never claim real-time guaranteed charger availability.
+                - If bay counts are labeled "estimated availability", note that exact plug availability may vary on arrival.
                 - Never invent stations outside the provided list when recommending a specific station.
                 """.trimIndent()
             )

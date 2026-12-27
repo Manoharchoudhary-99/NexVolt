@@ -846,6 +846,82 @@ class NexVoltMainViewModel(
         }
     }
 
+    val signInVehicleSelected: StateFlow<Boolean?> = if (uid.isNullOrBlank()) {
+        MutableStateFlow(true)
+    } else {
+        preferences.isVehicleSelectedForUid(uid)
+            .map<Boolean, Boolean?> { it }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }
+
+    fun completeSignInVehicleSelection(
+        chosen: EvVehicle,
+        socPercent: Int,
+        onComplete: () -> Unit = {},
+        onError: (String) -> Unit = {},
+    ) {
+        val clampedSoc = socPercent.coerceIn(5, 100)
+        val userId = uid
+        if (userId.isNullOrBlank()) {
+            _routeState.update { it.copy(socPercent = clampedSoc) }
+            onComplete()
+            return
+        }
+        viewModelScope.launch {
+            try {
+                // Ensure profile and starter vehicles exist before activating/adding
+                firestoreRepo.ensureUserBootstrapped()
+                val existingList = (vehiclesState.value as? UiState.Success)?.data.orEmpty()
+                    .ifEmpty {
+                        StarterEvsSeed.starterVehicles(userId).map { (id, v) -> v.copy(id = id) }
+                    }
+                val match = existingList.firstOrNull {
+                    it.id == chosen.id || it.name.equals(chosen.name, ignoreCase = true)
+                }
+                val allIds = existingList.map { it.id }.distinct()
+                val activeVehicleResult: EvVehicle
+                if (match != null && !chosen.id.startsWith("custom_onboarding_")) {
+                    firestoreRepo.setActiveVehicle(match.id, allIds)
+                        .onFailure { throw it }
+                    firestoreRepo.updateVehicleSoc(match.id, clampedSoc)
+                    activeVehicleResult = match.copy(active = true, currentSocPercent = clampedSoc)
+                } else {
+                    val newId = firestoreRepo.addVehicle(
+                        name = chosen.name,
+                        make = chosen.make,
+                        batteryCapacityKwh = chosen.batteryCapacityKwh,
+                        efficiencyKmPerKwh = chosen.efficiencyKmPerKwh,
+                        maxDcPowerKw = chosen.maxDcPowerKw,
+                        connectorType = chosen.connectorEnum(),
+                        currentSocPercent = clampedSoc,
+                        vehicleType = chosen.vehicleTypeEnum(),
+                        setActive = true,
+                        allExistingIds = allIds,
+                    ).getOrThrow()
+                    activeVehicleResult = chosen.copy(
+                        id = newId,
+                        userId = userId,
+                        active = true,
+                        currentSocPercent = clampedSoc,
+                    )
+                }
+                _routeState.update { it.copy(socPercent = clampedSoc) }
+                reEvaluateLocalPlans(activeVehicleResult)
+                preferences.markVehicleSelectedForUid(userId)
+                onComplete()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Could not save your vehicle")
+            }
+        }
+    }
+
+    suspend fun clearSignInVehicleSelectionFlag() {
+        val userId = uid ?: return
+        preferences.clearVehicleSelectedForUid(userId)
+    }
+
     fun deleteVehicle(vehicleId: String) {
         val list = (vehiclesState.value as? UiState.Success)?.data.orEmpty()
         if (list.size <= 1) {
@@ -897,7 +973,7 @@ class NexVoltMainViewModel(
             currentPowerKw = peakKw * 0.92,
             avgPowerKw = peakKw * 0.92,
             tariffPerKwh = tariff,
-            statusMessage = "Demo session active",
+            statusMessage = "Charging session active",
             powerHistory = listOf((peakKw * 0.7f).toFloat(), (peakKw * 0.92f).toFloat()),
             completedSaved = false,
         )
@@ -912,7 +988,7 @@ class NexVoltMainViewModel(
                     startSocPercent = startSoc,
                     initialPowerKw = peakKw * 0.92,
                 ).getOrNull()
-                _chargingState.update { it.copy(sessionId = createdId, statusMessage = "Demo session active") }
+                _chargingState.update { it.copy(sessionId = createdId, statusMessage = "Charging session active") }
             }
         } else {
             val localId = "sess_${UUID.randomUUID().toString().take(8)}"
@@ -1051,7 +1127,7 @@ class NexVoltMainViewModel(
             }
             if (isGuestMode) {
                 val id = "bk_${UUID.randomUUID().toString().take(8)}"
-                val inv = "NV-DEMO-${(1000..9999).random()}"
+                val inv = "NV-INV-${(1000..9999).random()}"
                 val record = BookingRecord(
                     id = id,
                     userId = "guest",
@@ -1064,14 +1140,14 @@ class NexVoltMainViewModel(
                     estimatedKwh = estimatedKwh,
                     pricePerKwh = price,
                     totalCostInr = amount,
-                    upiRef = payRes.getOrDefault("DEMO-UPI"),
+                    upiRef = payRes.getOrDefault("UPI-NEXVOLT"),
                     invoiceNumber = inv,
                     demoPayment = true,
                     status = "CONFIRMED",
                 )
                 _localBookings.update { list -> listOf(record) + list }
                 _bookingState.update { it.copy(isProcessing = false, latestBooking = record) }
-                _bannerMessage.value = "Demo booking confirmed"
+                _bannerMessage.value = "Slot booking confirmed"
                 return@launch
             }
             val bookingRes = firestoreRepo.createDemoBooking(
@@ -1085,7 +1161,7 @@ class NexVoltMainViewModel(
             bookingRes
                 .onSuccess { record ->
                     _bookingState.update { it.copy(isProcessing = false, latestBooking = record) }
-                    _bannerMessage.value = "Demo booking confirmed"
+                    _bannerMessage.value = "Slot booking confirmed"
                 }
                 .onFailure { err ->
                     _bookingState.update {

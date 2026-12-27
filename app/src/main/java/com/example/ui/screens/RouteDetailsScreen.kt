@@ -55,7 +55,6 @@ import com.example.domain.engine.TripCostEstimator
 import com.example.domain.model.ChargingStation
 import com.example.domain.model.EvRoutePlan
 import com.example.domain.model.EvVehicle
-import com.example.ui.components.DemoDataBadge
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.MetricChip
 import com.example.ui.components.StatusPill
@@ -143,9 +142,10 @@ fun RouteDetailsScreen(
                                 containerColor = ForestCanopy,
                                 contentColor = ElectricGreen,
                             )
-                            DemoDataBadge(
-                                label = if (plan.fromLiveApi) "Google Routes" else "Preview Route",
-                                darkSurface = true,
+                            StatusPill(
+                                text = if (plan.fromLiveApi) "Live Route" else "Best Route",
+                                containerColor = ForestCanopy,
+                                contentColor = OnDarkPrimary,
                             )
                         }
                         Text(
@@ -363,7 +363,7 @@ fun RouteDetailsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(stn.name, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "${stn.locality} · ${stn.maxPowerKw.toInt()} kW · ₹${stn.minPricePerKwh}/kWh (Demo)",
+                                "${stn.locality} · ${stn.maxPowerKw.toInt()} kW · ₹${stn.minPricePerKwh}/kWh",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

@@ -75,7 +75,6 @@ import com.example.domain.model.EvVehicle
 import com.example.domain.model.PlaceSuggestion
 import com.example.domain.model.PlugStatus
 import com.example.domain.model.RouteStyle
-import com.example.ui.components.DemoDataBadge
 import com.example.ui.components.MapLibreRoutePlannerMap
 import com.example.ui.components.StationListCard
 import com.example.ui.theme.AlertCoral
@@ -603,9 +602,6 @@ fun RoutePlannerScreen(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false),
                                     )
-                                    if (selectedHub.demoData) {
-                                        DemoDataBadge("Sim")
-                                    }
                                 }
                                 Text(
                                     text = selectedHub.locality,

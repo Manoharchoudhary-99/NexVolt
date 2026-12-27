@@ -43,7 +43,6 @@ import androidx.compose.foundation.layout.size
 import com.example.domain.model.ChargingStation
 import com.example.domain.model.ConnectorType
 import com.example.domain.model.EvVehicle
-import com.example.ui.components.DemoDataBadge
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.StationListCard
 import com.example.ui.components.StatusPill
@@ -132,7 +131,11 @@ fun DiscoveryScreen(
                             contentColor = ForestDeep,
                         )
                     } else if (stations.isNotEmpty()) {
-                        DemoDataBadge("Demo Data")
+                        StatusPill(
+                            text = "Pune",
+                            containerColor = ElectricGreenSoft,
+                            contentColor = ForestDeep,
+                        )
                     }
                 }
                 IconButton(

@@ -22,9 +22,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,9 +63,10 @@ import com.example.domain.model.BookingRecord
 import com.example.domain.model.ChargingStation
 import com.example.domain.model.ConnectorType
 import com.example.domain.model.EvVehicle
-import com.example.ui.components.DemoDataBadge
 import com.example.ui.components.EmptyStatePanel
 import com.example.ui.components.StatusPill
+import com.example.util.ReceiptBillGenerator
+import com.example.util.toBillData
 import com.example.ui.theme.AlertCoral
 import com.example.ui.theme.DeepEmerald
 import com.example.ui.theme.ElectricGreen
@@ -87,7 +91,9 @@ fun BookingPaymentScreen(
     onSubmitDemoBooking: (ChargingStation, ConnectorType, String, Double, String) -> Unit,
     onCancelBooking: (String) -> Unit,
     onDismissLatest: () -> Unit,
+    customerName: String = "EV Driver",
 ) {
+    val context = LocalContext.current
     var activeTab by remember { mutableIntStateOf(0) } // 0 = Schedule, 1 = Bookings
     var selectedConnector by remember(station?.id) {
         mutableStateOf(
@@ -189,7 +195,11 @@ fun BookingPaymentScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            DemoDataBadge("Demo")
+                            StatusPill(
+                                text = "Available",
+                                containerColor = ElectricGreenSoft,
+                                contentColor = ForestDeep,
+                            )
                         }
                     }
                 }
@@ -508,11 +518,48 @@ fun BookingPaymentScreen(
 
     val latest = bookingState.latestBooking
     if (latest != null) {
+        val latestBill = remember(latest, customerName, activeVehicle) {
+            latest.toBillData(customerName = customerName, vehicle = activeVehicle)
+        }
         AlertDialog(
             onDismissRequest = onDismissLatest,
             icon = { Icon(Icons.Rounded.CheckCircle, null, tint = DeepEmerald, modifier = Modifier.size(36.dp)) },
-            title = { Text("Slot Booked (Demo)") },
-            text = { Text("${latest.stationName} · ${latest.slotLabel}. No real payment was charged.") },
+            title = { Text("Slot Confirmed", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("${latest.stationName} · ${latest.slotLabel}")
+                    Text(
+                        "Invoice: ${latestBill.invoiceNumber} · ₹${"%.2f".format(latestBill.totalAmountInr)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = DeepEmerald,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = { ReceiptBillGenerator.shareOnWhatsApp(context, latestBill) },
+                            colors = ButtonDefaults.buttonColors(containerColor = ForestDeep, contentColor = ElectricGreen),
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("booking_confirm_share_whatsapp"),
+                        ) {
+                            Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("WhatsApp", style = MaterialTheme.typography.labelLarge)
+                        }
+                        OutlinedButton(
+                            onClick = { ReceiptBillGenerator.viewOrDownloadPdf(context, latestBill) },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("booking_confirm_pdf_button"),
+                        ) {
+                            Icon(Icons.Rounded.Download, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("PDF Bill", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            },
             confirmButton = {
                 Button(
                     onClick = {
@@ -520,7 +567,7 @@ fun BookingPaymentScreen(
                         onDismissLatest()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = DeepEmerald),
-                ) { Text("View") }
+                ) { Text("View Bookings") }
             },
             dismissButton = {
                 TextButton(onClick = onDismissLatest) { Text("Done") }
@@ -529,8 +576,9 @@ fun BookingPaymentScreen(
     }
 
     invoiceToView?.let { bk ->
-        val baseAmount = bk.totalCostInr / 1.18
-        val gstAmount = bk.totalCostInr - baseAmount
+        val bill = remember(bk, customerName, activeVehicle) {
+            bk.toBillData(customerName = customerName, vehicle = activeVehicle)
+        }
         AlertDialog(
             onDismissRequest = { invoiceToView = null },
             title = {
@@ -539,21 +587,53 @@ fun BookingPaymentScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Receipt")
-                    DemoDataBadge("DEMO")
+                    Text("Tax Invoice", fontWeight = FontWeight.Bold)
+                    StatusPill(
+                        text = if (bk.status == "CONFIRMED") "PAID" else bk.status,
+                        containerColor = ElectricGreenSoft,
+                        contentColor = ForestDeep,
+                    )
                 }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(bk.stationName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text("${bk.slotLabel} · ${bk.connectorType}", style = MaterialTheme.typography.bodySmall)
+                    Text(bill.invoiceNumber, style = MaterialTheme.typography.labelLarge, color = DeepEmerald, fontWeight = FontWeight.Bold)
+                    Text(bill.stationName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("${bill.operatorName} · ${bill.locality}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${bill.slotOrDurationLabel} · ${bill.connectorType}", style = MaterialTheme.typography.bodySmall)
+                    Text("Issued: ${bill.issuedAtText}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                    InvoiceRow("Energy (${"%.0f".format(bk.estimatedKwh)} kWh)", "₹%.2f".format(baseAmount))
-                    InvoiceRow("GST (18%)", "₹%.2f".format(gstAmount))
+                    InvoiceRow("Energy (${"%.1f".format(bill.energyKwh)} kWh)", "₹%.2f".format(bill.baseAmountInr))
+                    InvoiceRow("CGST (9%)", "₹%.2f".format(bill.cgstInr))
+                    InvoiceRow("SGST (9%)", "₹%.2f".format(bill.sgstInr))
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                    InvoiceRow("Total (Demo)", "₹%.2f".format(bk.totalCostInr), bold = true)
-                    Spacer(Modifier.height(4.dp))
-                    Text("Demo receipt only — no real charge.", style = MaterialTheme.typography.labelSmall, color = AlertCoral)
+                    InvoiceRow("Grand Total", "₹%.2f".format(bill.totalAmountInr), bold = true)
+                    Text("Ref: ${bill.paymentRef}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = { ReceiptBillGenerator.shareOnWhatsApp(context, bill) },
+                            colors = ButtonDefaults.buttonColors(containerColor = ForestDeep, contentColor = ElectricGreen),
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("receipt_share_whatsapp_button"),
+                        ) {
+                            Icon(Icons.Rounded.Share, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("WhatsApp", style = MaterialTheme.typography.labelLarge)
+                        }
+                        OutlinedButton(
+                            onClick = { ReceiptBillGenerator.viewOrDownloadPdf(context, bill) },
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.weight(1f).height(48.dp).testTag("receipt_download_pdf_button"),
+                        ) {
+                            Icon(Icons.Rounded.Download, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("PDF Bill", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
                 }
             },
             confirmButton = {

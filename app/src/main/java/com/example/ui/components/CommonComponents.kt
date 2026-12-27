@@ -138,27 +138,6 @@ fun SmoothCardEntrance(
 }
 
 @Composable
-fun DemoDataBadge(
-    label: String = "Demo",
-    darkSurface: Boolean = false,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        color = if (darkSurface) RouteEcoAmber.copy(alpha = 0.22f) else RouteEcoAmberSoft,
-        shape = RoundedCornerShape(50),
-        border = BorderStroke(0.5.dp, RouteEcoAmber.copy(alpha = 0.45f)),
-        modifier = modifier,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (darkSurface) Color(0xFFFFCA61) else Color(0xFF965E00),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-        )
-    }
-}
-
-@Composable
 fun StatusPill(
     text: String,
     containerColor: Color,

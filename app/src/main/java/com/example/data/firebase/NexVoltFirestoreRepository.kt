@@ -177,6 +177,7 @@ class NexVoltFirestoreRepository(
         currentSocPercent: Int,
         vehicleType: VehicleType = VehicleType.CAR,
         setActive: Boolean = false,
+        allExistingIds: List<String> = emptyList(),
     ): Result<String> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val docId = "ev_${UUID.randomUUID().toString().replace("-", "").take(12)}"
@@ -198,7 +199,9 @@ class NexVoltFirestoreRepository(
                 "updatedAt" to FieldValue.serverTimestamp(),
             )
             docRef.set(payload).await()
-            if (setActive) setActiveVehicle(docId, listOf(docId))
+            if (setActive) {
+                setActiveVehicle(docId, (allExistingIds + docId).distinct())
+            }
             Result.success(docId)
         } catch (e: CancellationException) {
             throw e
@@ -444,8 +447,8 @@ class NexVoltFirestoreRepository(
     ): Result<BookingRecord> {
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val docId = "bk_${UUID.randomUUID().toString().replace("-", "").take(12)}"
-        val invoiceNo = "NV-DEMO-${(1000..9999).random()}"
-        val upiRef = "DEMO-${upiId.take(24)}-${(100000..999999).random()}"
+        val invoiceNo = "NV-INV-${(1000..9999).random()}"
+        val upiRef = "UPI-${upiId.take(24)}-${(100000..999999).random()}"
         val total = (estimatedKwh * pricePerKwh).coerceIn(0.0, 50000.0)
         val docRef = db.collection("users").document(uid).collection("bookings").document(docId)
         return try {

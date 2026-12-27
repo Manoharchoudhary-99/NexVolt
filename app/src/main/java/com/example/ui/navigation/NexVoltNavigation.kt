@@ -3,6 +3,7 @@ package com.example.ui.navigation
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -11,6 +12,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -70,6 +73,7 @@ import com.example.data.remote.VoltAiContextSnapshot
 import com.example.data.seed.StarterEvsSeed
 import com.example.domain.model.UiState
 import com.example.ui.auth.NexVoltAuthOnboardingScreen
+import com.example.ui.auth.VehicleSelectionScreen
 import com.example.ui.screens.BookingPaymentScreen
 import com.example.ui.screens.ChargingSessionScreen
 import com.example.ui.screens.DiscoveryScreen
@@ -78,6 +82,8 @@ import com.example.ui.screens.LeafletDirectionsScreen
 import com.example.ui.screens.ProfileGarageScreen
 import com.example.ui.screens.RouteDetailsScreen
 import com.example.ui.screens.RoutePlannerScreen
+import com.example.data.bluetooth.BtConnectionState
+import com.example.ui.components.BluetoothVehicleSheet
 import com.example.ui.screens.StationDetailsScreen
 import com.example.ui.screens.TripCostEstimatorScreen
 import com.example.ui.screens.VoltAiScreen
@@ -226,6 +232,9 @@ private fun AuthenticatedNexVoltShell(
     val aiMessages by aiVm.messages.collectAsStateWithLifecycle()
     val aiChatStatus by aiVm.chatStatus.collectAsStateWithLifecycle()
     val aiPickState by aiVm.pickState.collectAsStateWithLifecycle()
+    val btState by container.bluetoothManager.state.collectAsStateWithLifecycle()
+    var showBluetoothSheet by remember { mutableStateOf(false) }
+    val signInVehicleSelected by vm.signInVehicleSelected.collectAsStateWithLifecycle()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasPromptedLocation by remember { mutableStateOf(false) }
@@ -265,7 +274,8 @@ private fun AuthenticatedNexVoltShell(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(signInVehicleSelected) {
+        if (signInVehicleSelected != true) return@LaunchedEffect
         if (LiveLocationHelper.hasLocationPermission(context)) {
             vm.startLiveLocationTracking(context)
             vm.fetchRealLocationAndStations(context)
@@ -299,7 +309,33 @@ private fun AuthenticatedNexVoltShell(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    AnimatedContent(
+        targetState = signInVehicleSelected,
+        transitionSpec = {
+            fadeIn(tween(300)) togetherWith fadeOut(tween(220))
+        },
+        label = "post_signin_vehicle_gate",
+    ) { vehiclePicked ->
+        when (vehiclePicked) {
+            null -> {
+                Box(modifier = Modifier.fillMaxSize().background(ForestDeep))
+            }
+            false -> {
+                val garageList = (vehiclesState as? UiState.Success)?.data.orEmpty()
+                VehicleSelectionScreen(
+                    userName = profile?.displayName ?: Firebase.auth.currentUser?.displayName,
+                    garageVehicles = garageList,
+                    onConfirmVehicle = { chosen, soc, onDone, onError ->
+                        vm.completeSignInVehicleSelection(
+                            chosen = chosen,
+                            socPercent = soc,
+                            onComplete = onDone,
+                            onError = onError,
+                        )
+                    },
+                )
+            }
+            true -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 840.dp
 
         Scaffold(
@@ -432,6 +468,9 @@ private fun AuthenticatedNexVoltShell(
                                 onUsePune = { vm.usePuneLocation() },
                                 onOpenVoltAi = { navController.navigate(NexVoltRoutes.AI) },
                                 onOpenCostEstimator = { navController.navigate(NexVoltRoutes.costEstimator()) },
+                                btConnected = btState.connectionState == BtConnectionState.CONNECTED,
+                                btDeviceName = btState.connectedDevice?.name,
+                                onOpenBluetooth = { showBluetoothSheet = true },
                             )
                         }
 
@@ -502,6 +541,7 @@ private fun AuthenticatedNexVoltShell(
                                 onToggleChargingLimit = { vm.setChargingLimitEnabled(it) },
                                 onTargetSocChanged = { vm.setTargetSocPercent(it) },
                                 contentPadding = innerPadding,
+                                customerName = profile?.displayName?.takeIf { it.isNotBlank() } ?: "EV Driver",
                             )
                         }
 
@@ -535,6 +575,10 @@ private fun AuthenticatedNexVoltShell(
                                 },
                                 onSignedInFromGuest = onSignedInFromGuest,
                                 contentPadding = innerPadding,
+                                btConnected = btState.connectionState == BtConnectionState.CONNECTED,
+                                btDeviceName = btState.connectedDevice?.name ?: btState.savedDeviceName,
+                                onOpenBluetooth = { showBluetoothSheet = true },
+                                onBeforeSignOut = { vm.clearSignInVehicleSelectionFlag() },
                             )
                         }
 
@@ -619,6 +663,7 @@ private fun AuthenticatedNexVoltShell(
                                 },
                                 onCancelBooking = { vm.cancelBooking(it) },
                                 onDismissLatest = { vm.clearLatestBooking() },
+                                customerName = profile?.displayName?.takeIf { it.isNotBlank() } ?: "EV Driver",
                             )
                         }
 
@@ -670,7 +715,17 @@ private fun AuthenticatedNexVoltShell(
                             )
                         }
                     }
+
+                    if (showBluetoothSheet) {
+                        BluetoothVehicleSheet(
+                            manager = container.bluetoothManager,
+                            state = btState,
+                            onDismiss = { showBluetoothSheet = false },
+                        )
+                    }
                 }
+            }
+        }
             }
         }
     }

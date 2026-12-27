@@ -48,9 +48,9 @@ class DemoUpiPaymentProvider : PaymentProvider {
     override suspend fun simulateUpiPayment(amountInr: Double, upiId: String): Result<String> {
         delay(900)
         if (!upiId.contains("@")) {
-            return Result.failure(IllegalArgumentException("Enter a valid demo UPI ID (e.g. driver@upi)."))
+            return Result.failure(IllegalArgumentException("Enter a valid UPI ID (e.g. driver@upi)."))
         }
-        return Result.success("DEMO-UPI-${(100000..999999).random()}")
+        return Result.success("UPI-${(100000..999999).random()}")
     }
 
     override fun isDemoGateway(): Boolean = true

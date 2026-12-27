@@ -29,6 +29,8 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BluetoothConnected
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.ElectricScooter
 import androidx.compose.material3.AlertDialog
@@ -85,6 +87,7 @@ import com.example.ui.theme.ForestDeep
 import com.example.ui.theme.OnDarkMuted
 import com.example.ui.theme.OnDarkPrimary
 import com.example.ui.theme.OnElectric
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
@@ -105,6 +108,10 @@ fun ProfileGarageScreen(
     onOpenBookings: () -> Unit,
     onSignedInFromGuest: () -> Unit,
     contentPadding: PaddingValues,
+    btConnected: Boolean = false,
+    btDeviceName: String? = null,
+    onOpenBluetooth: () -> Unit = {},
+    onBeforeSignOut: suspend () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -186,7 +193,12 @@ fun ProfileGarageScreen(
                         }
                         if (!isGuestMode) {
                             IconButton(
-                                onClick = { signOutFromNexVolt(credentialManager, scope) },
+                                onClick = {
+                                    scope.launch {
+                                        onBeforeSignOut()
+                                        signOutFromNexVolt(credentialManager, scope)
+                                    }
+                                },
                                 modifier = Modifier.testTag("profile_sign_out_button"),
                             ) {
                                 Icon(Icons.AutoMirrored.Rounded.Logout, "Sign out", tint = ElectricGreen)
@@ -222,6 +234,63 @@ fun ProfileGarageScreen(
                             Text(authError ?: "", style = MaterialTheme.typography.bodySmall, color = AlertCoral)
                         }
                     }
+                }
+            }
+        }
+
+        // Bluetooth Vehicle Connection Card
+        item {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, if (btConnected) DeepEmerald else MaterialTheme.colorScheme.outline),
+                onClick = onOpenBluetooth,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("profile_bluetooth_card"),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(if (btConnected) ElectricGreen else ElectricGreenSoft),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (btConnected) Icons.Rounded.BluetoothConnected else Icons.Rounded.Bluetooth,
+                            contentDescription = "Vehicle Bluetooth",
+                            tint = ForestDeep,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Vehicle Bluetooth",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = when {
+                                btConnected && !btDeviceName.isNullOrBlank() -> "Connected · $btDeviceName"
+                                !btDeviceName.isNullOrBlank() -> "Saved · $btDeviceName"
+                                else -> "Pair EV or OBD-II adapter"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DeepEmerald,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    StatusPill(
+                        text = if (btConnected) "Connected" else "Connect",
+                        containerColor = if (btConnected) ForestDeep else ElectricGreenSoft,
+                        contentColor = if (btConnected) ElectricGreen else ForestDeep,
+                    )
                 }
             }
         }

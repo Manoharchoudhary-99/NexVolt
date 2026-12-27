@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.BluetoothConnected
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.LocationOn
@@ -113,6 +115,9 @@ fun HomeScreen(
     onUsePune: () -> Unit = {},
     onOpenVoltAi: () -> Unit = {},
     onOpenCostEstimator: () -> Unit = {},
+    btConnected: Boolean = false,
+    btDeviceName: String? = null,
+    onOpenBluetooth: () -> Unit = {},
 ) {
     val firstName = profile?.displayName?.substringBefore(" ")?.takeIf { it.isNotBlank() } ?: "Driver"
     val estRangeKm = EvRouteEngine.estimatedRangeKm(activeVehicle, socPercent).roundToInt()
@@ -325,7 +330,10 @@ fun HomeScreen(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
                                     StatusPill(
                                         text = activeVehicle.connectorEnum().label,
                                         containerColor = ForestElevated,
@@ -337,6 +345,34 @@ fun HomeScreen(
                                             containerColor = ElectricGreen,
                                             contentColor = OnElectric,
                                         )
+                                    }
+                                    Surface(
+                                        color = if (btConnected) ElectricGreen else ForestElevated,
+                                        shape = RoundedCornerShape(50),
+                                        onClick = onOpenBluetooth,
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("home_bt_vehicle_pill"),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = if (btConnected) Icons.Rounded.BluetoothConnected else Icons.Rounded.Bluetooth,
+                                                contentDescription = "Connect vehicle via Bluetooth",
+                                                tint = if (btConnected) OnElectric else ElectricGreen,
+                                                modifier = Modifier.size(13.dp),
+                                            )
+                                            Text(
+                                                text = if (btConnected) (btDeviceName?.take(8) ?: "Linked") else "BT",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (btConnected) OnElectric else OnDarkPrimary,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                            )
+                                        }
                                     }
                                 }
                                 Text(
