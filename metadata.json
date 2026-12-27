@@ -1,0 +1,6 @@
+{
+  "name": "NexVolt",
+  "description": "Unified smart EV route planning and charging app for Pune and PCMC.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,205 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidConnector(c) {
+      return c in ['CCS2', 'TYPE2', 'BHARAT_DC'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        (!('activeVehicleId' in data) || (data.activeVehicleId is string && data.activeVehicleId.size() <= 128)) &&
+        data.minArrivalSoc is int && data.minArrivalSoc >= 5 && data.minArrivalSoc <= 50 &&
+        data.preferredSpeed in ['ALL', 'FAST_DC', 'ULTRA_FAST'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVehicle(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.make is string && data.make.size() >= 1 && data.make.size() <= 40 &&
+        data.batteryCapacityKwh is number && data.batteryCapacityKwh > 0 && data.batteryCapacityKwh <= 200 &&
+        data.efficiencyKmPerKwh is number && data.efficiencyKmPerKwh > 0 && data.efficiencyKmPerKwh <= 80 &&
+        data.maxDcPowerKw is number && data.maxDcPowerKw >= 0.5 && data.maxDcPowerKw <= 500 &&
+        isValidConnector(data.connectorType) &&
+        (!('vehicleType' in data) || data.vehicleType in ['CAR', 'TWO_WHEELER']) &&
+        data.currentSocPercent is int && data.currentSocPercent >= 0 && data.currentSocPercent <= 100 &&
+        data.active is bool &&
+        data.starterPreset is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFavourite(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.stationId is string && data.stationId.size() >= 1 && data.stationId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.operator is string && data.operator.size() >= 1 && data.operator.size() <= 60 &&
+        data.locality is string && data.locality.size() >= 1 && data.locality.size() <= 60 &&
+        data.maxPowerKw is number && data.maxPowerKw > 0 && data.maxPowerKw <= 500 &&
+        data.pricePerKwh is number && data.pricePerKwh >= 0 && data.pricePerKwh <= 200 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSession(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.vehicleId is string && data.vehicleId.size() >= 1 && data.vehicleId.size() <= 128 &&
+        data.vehicleName is string && data.vehicleName.size() >= 1 && data.vehicleName.size() <= 80 &&
+        data.stationId is string && data.stationId.size() >= 1 && data.stationId.size() <= 128 &&
+        data.stationName is string && data.stationName.size() >= 1 && data.stationName.size() <= 100 &&
+        data.locality is string && data.locality.size() >= 1 && data.locality.size() <= 60 &&
+        isValidConnector(data.connectorType) &&
+        data.startSocPercent is int && data.startSocPercent >= 0 && data.startSocPercent <= 100 &&
+        data.endSocPercent is int && data.endSocPercent >= 0 && data.endSocPercent <= 100 &&
+        data.energyKwh is number && data.energyKwh >= 0 && data.energyKwh <= 250 &&
+        data.avgPowerKw is number && data.avgPowerKw >= 0 && data.avgPowerKw <= 500 &&
+        data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+        data.estimatedCostInr is number && data.estimatedCostInr >= 0 && data.estimatedCostInr <= 50000 &&
+        data.demoSession == true &&
+        data.status in ['ACTIVE', 'COMPLETED'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.stationId is string && data.stationId.size() >= 1 && data.stationId.size() <= 128 &&
+        data.stationName is string && data.stationName.size() >= 1 && data.stationName.size() <= 100 &&
+        data.locality is string && data.locality.size() >= 1 && data.locality.size() <= 60 &&
+        data.operator is string && data.operator.size() >= 1 && data.operator.size() <= 60 &&
+        isValidConnector(data.connectorType) &&
+        data.slotLabel is string && data.slotLabel.size() >= 1 && data.slotLabel.size() <= 60 &&
+        data.estimatedKwh is number && data.estimatedKwh > 0 && data.estimatedKwh <= 200 &&
+        data.pricePerKwh is number && data.pricePerKwh >= 0 && data.pricePerKwh <= 200 &&
+        data.totalCostInr is number && data.totalCostInr >= 0 && data.totalCostInr <= 50000 &&
+        data.upiRef is string && data.upiRef.size() >= 1 && data.upiRef.size() <= 80 &&
+        data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 40 &&
+        data.demoPayment == true &&
+        data.status in ['CONFIRMED', 'CANCELLED', 'COMPLETED'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().userId == userId &&
+        incoming().keys().hasAll(['userId', 'displayName', 'minArrivalSoc', 'preferredSpeed', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'activeVehicleId', 'minArrivalSoc', 'preferredSpeed', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'activeVehicleId', 'minArrivalSoc', 'preferredSpeed', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /vehicles/{vehicleId} {
+        allow get: if isOwner(userId) && isValidId(vehicleId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(vehicleId) &&
+          incoming().userId == userId &&
+          incoming().keys().hasAll(['userId', 'name', 'make', 'batteryCapacityKwh', 'efficiencyKmPerKwh', 'maxDcPowerKw', 'connectorType', 'currentSocPercent', 'active', 'starterPreset', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'make', 'batteryCapacityKwh', 'efficiencyKmPerKwh', 'maxDcPowerKw', 'connectorType', 'vehicleType', 'currentSocPercent', 'active', 'starterPreset', 'createdAt', 'updatedAt']) &&
+          isValidVehicle(incoming());
+
+        allow update: if isOwner(userId) && isValidId(vehicleId) &&
+          isValidVehicle(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'make', 'batteryCapacityKwh', 'efficiencyKmPerKwh', 'maxDcPowerKw', 'connectorType', 'vehicleType', 'currentSocPercent', 'active', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(vehicleId);
+      }
+
+      match /favourites/{stationId} {
+        allow get: if isOwner(userId) && isValidId(stationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(stationId) &&
+          incoming().userId == userId &&
+          incoming().stationId == stationId &&
+          incoming().keys().hasAll(['userId', 'stationId', 'name', 'operator', 'locality', 'maxPowerKw', 'pricePerKwh', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'stationId', 'name', 'operator', 'locality', 'maxPowerKw', 'pricePerKwh', 'createdAt']) &&
+          isValidFavourite(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(stationId);
+      }
+
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+          incoming().userId == userId &&
+          incoming().keys().hasAll(['userId', 'vehicleId', 'vehicleName', 'stationId', 'stationName', 'locality', 'connectorType', 'startSocPercent', 'endSocPercent', 'energyKwh', 'avgPowerKw', 'durationSeconds', 'estimatedCostInr', 'demoSession', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'vehicleId', 'vehicleName', 'stationId', 'stationName', 'locality', 'connectorType', 'startSocPercent', 'endSocPercent', 'energyKwh', 'avgPowerKw', 'durationSeconds', 'estimatedCostInr', 'demoSession', 'status', 'createdAt', 'updatedAt']) &&
+          isValidSession(incoming());
+
+        allow update: if isOwner(userId) && isValidId(sessionId) &&
+          isValidSession(incoming()) &&
+          existing().status == 'ACTIVE' &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['endSocPercent', 'energyKwh', 'avgPowerKw', 'durationSeconds', 'estimatedCostInr', 'status', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /bookings/{bookingId} {
+        allow get: if isOwner(userId) && isValidId(bookingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(bookingId) &&
+          incoming().userId == userId &&
+          incoming().keys().hasAll(['userId', 'stationId', 'stationName', 'locality', 'operator', 'connectorType', 'slotLabel', 'estimatedKwh', 'pricePerKwh', 'totalCostInr', 'upiRef', 'invoiceNumber', 'demoPayment', 'status', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'stationId', 'stationName', 'locality', 'operator', 'connectorType', 'slotLabel', 'estimatedKwh', 'pricePerKwh', 'totalCostInr', 'upiRef', 'invoiceNumber', 'demoPayment', 'status', 'createdAt', 'updatedAt']) &&
+          isValidBooking(incoming());
+
+        allow update: if isOwner(userId) && isValidId(bookingId) &&
+          isValidBooking(incoming()) &&
+          existing().status == 'CONFIRMED' &&
+          incoming().status in ['CANCELLED', 'COMPLETED'] &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(bookingId);
+      }
+    }
+  }
+}

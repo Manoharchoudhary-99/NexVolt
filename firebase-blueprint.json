@@ -1,0 +1,128 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated NexVolt user profile and route-planning defaults.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "Optional owner-only email address." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL." },
+        "activeVehicleId": { "type": "string", "description": "Currently selected EV document ID." },
+        "minArrivalSoc": { "type": "integer", "description": "Minimum desired arrival battery percentage (5-50)." },
+        "preferredSpeed": { "type": "string", "enum": ["ALL", "FAST_DC", "ULTRA_FAST"], "description": "Preferred charger speed filter." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "minArrivalSoc", "preferredSpeed", "createdAt", "updatedAt"]
+    },
+    "EvVehicle": {
+      "title": "EvVehicle",
+      "description": "Saved electric vehicle specification for route range calculation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Vehicle model name." },
+        "make": { "type": "string", "description": "Vehicle manufacturer." },
+        "batteryCapacityKwh": { "type": "number", "description": "Usable battery capacity in kWh." },
+        "efficiencyKmPerKwh": { "type": "number", "description": "Estimated efficiency in km per kWh." },
+        "maxDcPowerKw": { "type": "number", "description": "Peak DC fast charge power in kW." },
+        "connectorType": { "type": "string", "enum": ["CCS2", "TYPE2", "BHARAT_DC"], "description": "Primary charging connector." },
+        "currentSocPercent": { "type": "integer", "description": "Current battery percentage (0-100)." },
+        "active": { "type": "boolean", "description": "Whether this vehicle is currently active." },
+        "starterPreset": { "type": "boolean", "description": "True if seeded from Indian EV starter presets." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "name", "make", "batteryCapacityKwh", "efficiencyKmPerKwh", "maxDcPowerKw", "connectorType", "currentSocPercent", "active", "starterPreset", "createdAt", "updatedAt"]
+    },
+    "FavouriteStation": {
+      "title": "FavouriteStation",
+      "description": "Bookmarked charging station in Pune/PCMC.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "stationId": { "type": "string", "description": "Catalog station identifier." },
+        "name": { "type": "string", "description": "Station name." },
+        "operator": { "type": "string", "description": "Charging network operator." },
+        "locality": { "type": "string", "description": "Pune/PCMC locality." },
+        "maxPowerKw": { "type": "number", "description": "Peak power in kW." },
+        "pricePerKwh": { "type": "number", "description": "Demo tariff in INR per kWh." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "stationId", "name", "operator", "locality", "maxPowerKw", "pricePerKwh", "createdAt"]
+    },
+    "ChargingSessionRecord": {
+      "title": "ChargingSessionRecord",
+      "description": "Completed or active simulated charging session log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "vehicleId": { "type": "string", "description": "Vehicle document ID." },
+        "vehicleName": { "type": "string", "description": "Vehicle model name." },
+        "stationId": { "type": "string", "description": "Station identifier." },
+        "stationName": { "type": "string", "description": "Station name." },
+        "locality": { "type": "string", "description": "Pune/PCMC locality." },
+        "connectorType": { "type": "string", "enum": ["CCS2", "TYPE2", "BHARAT_DC"], "description": "Connector used." },
+        "startSocPercent": { "type": "integer", "description": "Starting battery percentage." },
+        "endSocPercent": { "type": "integer", "description": "Ending battery percentage." },
+        "energyKwh": { "type": "number", "description": "Total energy delivered in kWh." },
+        "avgPowerKw": { "type": "number", "description": "Average charging power in kW." },
+        "durationSeconds": { "type": "integer", "description": "Session duration in seconds." },
+        "estimatedCostInr": { "type": "number", "description": "Estimated session cost in INR." },
+        "demoSession": { "type": "boolean", "description": "Always true in MVP simulated sessions." },
+        "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED"], "description": "Session lifecycle status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "vehicleId", "vehicleName", "stationId", "stationName", "locality", "connectorType", "startSocPercent", "endSocPercent", "energyKwh", "avgPowerKw", "durationSeconds", "estimatedCostInr", "demoSession", "status", "createdAt", "updatedAt"]
+    },
+    "BookingRecord": {
+      "title": "BookingRecord",
+      "description": "Demo charging slot booking and mock UPI invoice record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "stationId": { "type": "string", "description": "Station identifier." },
+        "stationName": { "type": "string", "description": "Station name." },
+        "locality": { "type": "string", "description": "Pune/PCMC locality." },
+        "operator": { "type": "string", "description": "Charging network operator." },
+        "connectorType": { "type": "string", "enum": ["CCS2", "TYPE2", "BHARAT_DC"], "description": "Booked connector type." },
+        "slotLabel": { "type": "string", "description": "Reserved time slot label." },
+        "estimatedKwh": { "type": "number", "description": "Planned energy amount in kWh." },
+        "pricePerKwh": { "type": "number", "description": "Tariff in INR per kWh." },
+        "totalCostInr": { "type": "number", "description": "Total simulated invoice amount in INR." },
+        "upiRef": { "type": "string", "description": "Demo UPI reference string." },
+        "invoiceNumber": { "type": "string", "description": "Formatted demo invoice number." },
+        "demoPayment": { "type": "boolean", "description": "Always true in MVP simulated UPI flow." },
+        "status": { "type": "string", "enum": ["CONFIRMED", "CANCELLED", "COMPLETED"], "description": "Booking lifecycle status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "stationId", "stationName", "locality", "operator", "connectorType", "slotLabel", "estimatedKwh", "pricePerKwh", "totalCostInr", "upiRef", "invoiceNumber", "demoPayment", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document isolated strictly to its owner UID."
+    },
+    "/users/{userId}/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/EvVehicle" },
+      "description": "User's saved EV garage records."
+    },
+    "/users/{userId}/favourites/{stationId}": {
+      "schema": { "$ref": "#/entities/FavouriteStation" },
+      "description": "User's bookmarked charging stations."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChargingSessionRecord" },
+      "description": "User's simulated charging session history."
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingRecord" },
+      "description": "User's demo slot bookings and mock UPI invoices."
+    }
+  }
+}
